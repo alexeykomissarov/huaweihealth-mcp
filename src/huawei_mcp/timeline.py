@@ -38,6 +38,12 @@ def points(payload: dict, kind: str, bounds: tuple[int, int]):
                         continue
                     if kind == "sleep":
                         value = STAGES[point["key"]]
+                    elif kind == "pulse":
+                        if point["key"] != "DATA_POINT_DYNAMIC_HEARTRATE":
+                            continue
+                        value = float(point["value"])
+                        if not 0 < value < 300:
+                            raise ValueError
                     else:
                         if point["key"] != "BLOOD_OXYGEN_SATURATION":
                             raise ValueError
@@ -71,6 +77,6 @@ def series(payload: dict, kind: str, bounds: tuple[int, int], tz: ZoneInfo) -> d
         "sample_count": len(samples),
         "skipped": skipped,
         "overlaps": overlaps,
-        "columns": ["start", "end_exclusive", "stage" if kind == "sleep" else "avg_spo2_pct"],
+        "columns": ["start", "end_exclusive", {"sleep": "stage", "spo2": "avg_spo2_pct", "pulse": "bpm"}[kind]],
         "intervals": [[stamp(a, tz), stamp(b, tz), v] for a, b, v in rows],
     }

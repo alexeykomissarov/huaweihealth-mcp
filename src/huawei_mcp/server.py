@@ -157,7 +157,7 @@ async def _timeline(day: str, kinds: tuple[str, ...], night: bool, page: int) ->
     page_size = 300
     more = False
     for kind in kinds:
-        type_id = {"sleep": 9, "spo2": 16}[kind]
+        type_id = {"sleep": 9, "spo2": 16, "pulse": 7}[kind]
         payload = await guarded(client.health_data(first, last, type_id))
         data = timeline.series(payload, kind, bounds, TZ)
         intervals = data["intervals"]
@@ -176,6 +176,13 @@ async def get_sleep_stages(date: str, page: int = 1) -> str:
     Stages deep/light/rem/awake. Only adjacent identical stages are joined.
     ISO timestamps include UTC offsets. Follow next_page until null. Gaps are unknown."""
     return await _timeline(date, ("sleep",), False, page)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def get_heart_rate_series(date: str, page: int = 1, night: bool = False) -> str:
+    """Dynamic heart rate in bpm. Calendar date or evening date for night=true.
+    Follow next_page until null. Excludes resting heart rate summaries."""
+    return await _timeline(date, ("pulse",), night, page)
 
 
 @mcp.tool(annotations=READ_ONLY)

@@ -70,3 +70,11 @@ async def test_pagination(monkeypatch):
     last = json.loads(await server.get_spo2_series(str(DAY), first["next_page"]))
     assert len(first["spo2"]["intervals"]) == 300
     assert len(last["spo2"]["intervals"]) == 1 and last["next_page"] is None
+
+
+def test_dynamic_pulse_only():
+    pts = payload({"key": "DATA_POINT_DYNAMIC_HEARTRATE", "value": "71.0",
+                   "startTime": LO, "endTime": LO + 60000},
+                  {"key": "DATA_POINT_NEW_REST_HEARTRATE", "value": "60.0",
+                   "startTime": LO, "endTime": LO + 60000})
+    assert t.points(pts, "pulse", (LO, HI)) == ([(LO, LO + 60000, 71)], 0)

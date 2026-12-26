@@ -6,7 +6,8 @@ from huawei_mcp import server
 async def test_tools_read_only():
     tools = await server.mcp.list_tools()
     assert {t.name for t in tools} == {"get_daily_activity", "get_daily_health", "get_workouts", "get_body_composition",
-                                       "get_devices", "get_login_status"}
+                                       "get_devices", "get_login_status", "get_sleep_stages",
+                                       "get_spo2_series", "get_oscar_night"}
     for t in tools:
         assert t.annotations.readOnlyHint is True and t.annotations.destructiveHint is False
 

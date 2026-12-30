@@ -52,13 +52,13 @@ async def test_night_vs_calendar(monkeypatch):
 
     monkeypatch.setattr(server, "TZ", TZ)
     monkeypatch.setattr(server.client, "health_data", fetch)
-    data = json.loads(await server.get_oscar_night(str(DAY)))
+    data = json.loads(await server.get_sleep_night(str(DAY)))
     assert [r[-1] for r in data["sleep"]["intervals"]] == ["light", "awake"]
     assert [r[-1] for r in data["spo2"]["intervals"]] == [97, 98]
     assert data["spo2"]["skipped"] == 2
     assert json.loads(await server.get_sleep_stages(str(DAY)))["sleep"]["intervals"] == []
     with pytest.raises(ValueError):
-        await server.get_oscar_night(str(DAY), 0)
+        await server.get_sleep_night(str(DAY), 0)
 
 
 async def test_pagination(monkeypatch):

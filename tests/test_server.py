@@ -7,7 +7,7 @@ async def test_tools_read_only():
     tools = await server.mcp.list_tools()
     assert {t.name for t in tools} == {"get_daily_activity", "get_daily_health", "get_workouts", "get_body_composition",
                                        "get_devices", "get_login_status", "get_sleep_stages",
-                                       "get_spo2_series", "get_oscar_night", "get_heart_rate_series"}
+                                       "get_spo2_series", "get_sleep_night", "get_heart_rate_series"}
     for t in tools:
         assert t.annotations.readOnlyHint is True and t.annotations.destructiveHint is False
 

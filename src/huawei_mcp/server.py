@@ -193,11 +193,10 @@ async def get_spo2_series(date: str, page: int = 1) -> str:
 
 
 @mcp.tool(annotations=READ_ONLY)
-async def get_oscar_night(night_date: str, page: int = 1) -> str:
-    """Huawei sleep stages and SpO2 for comparison with OSCAR, local noon on night_date
-    (YYYY-MM-DD, evening date) to next noon. Includes naps. Match against actual OSCAR
-    session times using UTC offsets and exclusive ends. No OSCAR data read here.
-    Gaps are unknown. Each series has its own rows per page. Follow next_page until null."""
+async def get_sleep_night(night_date: str, page: int = 1) -> str:
+    """Sleep stages and SpO2 from local noon on the evening date (YYYY-MM-DD)
+    to the next noon. Includes naps. Intervals carry UTC offsets and exclude
+    their end. Gaps are unknown. Follow next_page until null."""
     return await _timeline(night_date, ("sleep", "spo2"), True, page)
 
 

@@ -33,10 +33,16 @@ scale to — so it works with a regular HUAWEI ID and needs no Health Kit develo
 | `get_daily_activity(start_date, end_date)` | Steps, distance, calories, active minutes and hours, intensity minutes per day |
 | `get_daily_health(start_date, end_date, metrics=None)` | `sleep` (phases, score, HRV, SpO2), `heart_rate` (resting/min/max), `stress`, `intensity` per day |
 | `get_workouts(start_date, end_date, min_minutes=3)` | Workouts: start/end, duration, distance, steps, calories (totals only, up to 62 days) |
+| `get_sleep_stages(date, page=1)` | TruSleep intervals for a calendar day |
+| `get_spo2_series(date, page=1)` | Oxygen saturation averages for measured intervals |
+| `get_heart_rate_series(date, page=1, night=False)` | Dynamic heart rate for a calendar day or overnight window |
+| `get_sleep_night(night_date, page=1)` | Sleep stages and SpO₂ from local noon on the evening date to the following noon |
 | `get_devices()` | Devices bound to the account |
 | `get_login_status()` | Whether the login is valid and days left until a browser re-login |
 
 Dates are `YYYY-MM-DD` in the account's time zone (`HUAWEI_TZ`).
+
+For the [timeline tools](Timeline.md), pass `next_page` as `page` until it is null. Missing intervals are unknown.
 
 ## Quick start (Docker)
 

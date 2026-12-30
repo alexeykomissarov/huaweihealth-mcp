@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -25,6 +25,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import protocol as p
+from . import timeline
 from .client import AuthRequired, HuaweiClient, HuaweiError
 
 TZ = ZoneInfo(os.getenv("HUAWEI_TZ", "Europe/Moscow"))
@@ -139,6 +140,64 @@ async def get_daily_health(start_date: str, end_date: str, metrics: list[str] | 
             days.setdefault(d, {}).update({k: v for k, v in fam.items() if k in names})
     rows = [{"date": d, **days[d]} for d in sorted(days) if days[d]]
     return dump(rows) if rows else "За период нет данных"
+
+
+async def _timeline(day: str, kinds: tuple[str, ...], night: bool, page: int) -> str:
+    start, _ = date_range(day, day)
+    if page < 1:
+        raise ValueError("page must be >= 1")
+    bounds = timeline.window(start, TZ, night)
+    result = {
+        "timezone": str(TZ), "window_start": timeline.stamp(bounds[0], TZ),
+        "window_end_exclusive": timeline.stamp(bounds[1], TZ), "page": page,
+    }
+    # The server may group sleep by wake date. Include both sides of midnight.
+    first = p.day_int(start - timedelta(days=1))
+    last = p.day_int(start + timedelta(days=1))
+    page_size = 300
+    more = False
+    for kind in kinds:
+        type_id = {"sleep": 9, "spo2": 16, "pulse": 7}[kind]
+        payload = await guarded(client.health_data(first, last, type_id))
+        data = timeline.series(payload, kind, bounds, TZ)
+        intervals = data["intervals"]
+        data["interval_count"] = len(intervals)
+        data["intervals"] = intervals[(page - 1) * page_size:page * page_size]
+        more |= len(intervals) > page * page_size
+        result[kind] = data
+    result["next_page"] = page + 1 if more else None
+    # Keep empty lists and null continuation explicit. Never truncate a JSON row.
+    return json.dumps(result, separators=(",", ":"), allow_nan=False)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def get_sleep_stages(date: str, page: int = 1) -> str:
+    """TruSleep intervals for a local calendar day YYYY-MM-DD (midnight to midnight).
+    Stages deep/light/rem/awake. Only adjacent identical stages are joined.
+    ISO timestamps include UTC offsets. Follow next_page until null. Gaps are unknown."""
+    return await _timeline(date, ("sleep",), False, page)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def get_heart_rate_series(date: str, page: int = 1, night: bool = False) -> str:
+    """Dynamic heart rate in bpm. Calendar date or evening date for night=true.
+    Follow next_page until null. Excludes resting heart rate summaries."""
+    return await _timeline(date, ("pulse",), night, page)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def get_spo2_series(date: str, page: int = 1) -> str:
+    """SpO2 averages (%) per measured interval on a local calendar day YYYY-MM-DD.
+    ISO timestamps include UTC offsets. No interpolation. Follow next_page until null."""
+    return await _timeline(date, ("spo2",), False, page)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def get_sleep_night(night_date: str, page: int = 1) -> str:
+    """Sleep stages and SpO2 from local noon on the evening date (YYYY-MM-DD)
+    to the next noon. Includes naps. Intervals carry UTC offsets and exclude
+    their end. Gaps are unknown. Follow next_page until null."""
+    return await _timeline(night_date, ("sleep", "spo2"), True, page)
 
 
 @mcp.tool(annotations=READ_ONLY)
